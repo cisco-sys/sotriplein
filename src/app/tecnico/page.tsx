@@ -1,6 +1,5 @@
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { logoutAction } from "../actions";
 
 export default async function Tecnico() {
   await requireRole(["technician", "admin"]);
@@ -11,7 +10,7 @@ export default async function Tecnico() {
     <main className="mx-auto max-w-md px-4 py-6">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">Órdenes</h1>
-        <form action={logoutAction}><button className="h-11 px-2">Salir</button></form>
+        <form action="/auth/signout" method="post"><button className="h-11 px-2">Salir</button></form>
       </div>
       {error && <p className="mt-4 text-sm text-ink">No hay órdenes visibles para este usuario.</p>}
       {!error && rows.length === 0 && <p className="mt-4 text-sm text-ink">No hay órdenes asignadas.</p>}

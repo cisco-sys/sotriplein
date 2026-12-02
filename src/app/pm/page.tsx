@@ -1,6 +1,5 @@
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { logoutAction } from "../actions";
 
 export default async function Pm() {
   const user = await requireRole(["admin", "pm"]);
@@ -11,7 +10,7 @@ export default async function Pm() {
     <main className="mx-auto max-w-3xl px-6 py-8">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Centro de control</h1>
-        <form action={logoutAction}>
+        <form action="/auth/signout" method="post">
           <button className="h-11 rounded-lg border border-line px-3">Salir</button>
         </form>
       </div>
