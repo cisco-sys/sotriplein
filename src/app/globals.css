@@ -12,8 +12,13 @@
   --font-sans: var(--font-inter), Arial, sans-serif;
 }
 
+html { color-scheme: light; }
 body {
   background: var(--color-surface);
   color: var(--color-navy);
   font-family: var(--font-sans);
+}
+:focus-visible {
+  outline: 3px solid var(--color-brand);
+  outline-offset: 2px;
 }
