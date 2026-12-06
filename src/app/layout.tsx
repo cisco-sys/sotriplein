@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
+import { Toaster } from 'sonner';
 import './globals.css';
+import { cn } from '@/lib/utils';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
 
@@ -18,8 +20,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" className={inter.variable}>
-      <body className="min-h-screen antialiased">{children}</body>
+    <html lang="es" className={cn(inter.variable, 'font-sans')}>
+      <body className="min-h-screen antialiased">
+        {children}
+        <Toaster position="top-center" richColors />
+      </body>
     </html>
   );
 }
