@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sotriplein | Portal de Operaciones e Ingeniería</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            navy: {
+              900: '#0a1120',
+              800: '#0f172a',
+              700: '#1e293b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom scrollbar & subtle grid pattern */
+    body {
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .bg-grid-pattern {
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    /* Custom range slider for milestones */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 999px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 18px;
+      width: 18px;
+      border-radius: 50%;
+      background: #0f172a;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+      margin-top: -5px;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    /* Mobile device frame shadow */
+    .phone-frame {
+      box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35), 0 0 0 10px #1e293b, 0 0 0 12px #334155;
+    }
+  </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+  <!-- TOP SYSTEM CONTROL BAR (SIMULATOR + BRAND) -->
+  <header class="bg-navy-900 text-white border-b border-slate-800 sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <!-- Brand & Route Breadcrumb -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center font-bold text-white shadow-inner">
+          ST
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold tracking-tight text-base">SOTRIPLEIN</span>
+            <span class="text-[11px] font-mono bg-slate-800 text-emerald-400 px-2 py-0.5 rounded border border-slate-700">/portal</span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Ingeniería Civil & Telecomunicaciones • Machala, EC</p>
+        </div>
+      </div>
+
+      <!-- Interactive Prototype Controls -->
+      <div class="flex items-center gap-2 sm:gap-4">
+        <!-- Role Switcher -->
+        <div class="flex items-center bg-navy-800 border border-slate-700 rounded-lg p-1">
+          <span class="text-[11px] text-slate-400 px-2 hidden md:inline">Rol Activo:</span>
+          <select id="roleSwitcher" onchange="handleRoleChange()" class="bg-slate-800 text-white text-xs font-medium rounded-md px-2.5 py-1.5 border border-slate-600 focus:outline-none focus:border-emerald-500 cursor-pointer">
+            <option value="admin">Administrador</option>
+            <option value="pm">Project Manager (PM)</option>
+            <option value="tecnico">Técnico (App Campo)</option>
+          </select>
+        </div>
+
+        <!-- Network Offline/Online PWA Toggle -->
+        <button id="networkToggleBtn" onclick="toggleNetwork()" class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all bg-emerald-950/60 border-emerald-500/40 text-emerald-300 hover:bg-emerald-900/60">
+          <span id="networkDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="networkLabel">PWA Online</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Role Permissions Banner -->
+    <div id="roleBanner" class="bg-slate-800/90 border-t border-slate-700/80 px-4 py-1.5 text-xs text-slate-300">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <svg class="w-3.5 h-3.5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+          <span id="roleDescription">Acceso Total: Crea clientes, proyectos, contratos, hitos y gestiona órdenes de trabajo.</span>
+        </div>
+        <span id="currentRouteDisplay" class="font-mono text-[11px] text-slate-400">Ruta: /portal</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE LAYOUT -->
+  <div class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col lg:flex-row gap-6">
+
+    <!-- SIDEBAR NAVIGATION -->
+    <aside class="lg:w-64 shrink-0">
+      <nav class="bg-white rounded-xl border border-slate-200 shadow-sm p-2 space-y-1 sticky top-28">
+        <div class="px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          Módulos del Sistema
+        </div>
+
+        <button onclick="switchView('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors bg-navy-900 text-white">
+          <span class="flex items-center gap-2.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+            Dashboard Ejecutivo
+          </span>
+        </button>
+
+        <button onclick="switchView('ordenes')" id="nav-ordenes" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors">
+          <span class="flex items-center gap-2.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
+            Órdenes de Trabajo
+          </span>
+          <span id="badgeOrdenesCount" class="text-xs font-mono bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded">6</span>
+        </button>
+
+        <button onclick="switchView('hitos')" id="nav-hitos" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors">
+          <span class="flex items-center gap-2.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+            Hitos y Avance
+          </span>
+          <span id="sidebarProgressBadge" class="text-xs font-mono bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-semibold">64%</span>
+        </button>
+
+        <div class="pt-2 mt-2 border-t border-slate-100">
+          <div class="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            Operación en Sitio (PWA)
+          </div>
+          <button onclick="switchView('campo')" id="nav-campo" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors">
+            <span class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+              App de Campo Móvil
+            </span>
+            <span class="text-[10px] font-bold uppercase bg-emerald-600 text-white px-1.5 py-0.5 rounded">PWA</span>
+          </button>
+        </div>
+
+        <!-- Quick Toast / Audit Log Box in Sidebar -->
+        <div class="mt-4 p-3 bg-slate-50 rounded-lg border border-slate-200/80 text-xs space-y-2">
+          <div class="font-semibold text-slate-700 flex items-center justify-between">
+            <span>Cola Sincronización</span>
+            <span id="syncQueueBadge" class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">0 pend.</span>
+          </div>
+          <p id="syncStatusText" class="text-[11px] text-slate-500 leading-relaxed">
+            Conectado a Supabase. Cambios se guardan en tiempo real.
+          </p>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="flex-1 min-w-0">
+
+      <!-- ===================================================================== -->
+      <!-- VIEW 1: DASHBOARD EJECUTIVO (/portal)                                 -->
+      <!-- ===================================================================== -->
+      <section id="view-dashboard" class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Dashboard Ejecutivo de Operaciones</h1>
+            <p class="text-sm text-slate-500">Consolidado en tiempo real de avance físico, SLA de campo y ejecución presupuestaria.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs bg-white border border-slate-200 px-3 py-1.5 rounded-lg text-slate-600 font-medium shadow-sm">
+              Proyecto Activo: <strong class="text-slate-900">PRJ-2026-04 (Red Fibra & Torres El Oro)</strong>
+            </span>
+          </div>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <!-- KPI 1: Avance Ponderado -->
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-2">
+              <span>AVANCE FÍSICO PONDERADO</span>
+              <span class="p-1.5 bg-emerald-50 text-emerald-600 rounded-lg">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+              </span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span id="kpiProjectProgress" class="text-3xl font-bold text-slate-900 font-mono">64.0%</span>
+              <span class="text-xs font-medium text-emerald-600">+4.2% esta semana</span>
+            </div>
+            <div class="w-full bg-slate-100 h-2 rounded-full mt-3 overflow-hidden">
+              <div id="kpiProgressBar" class="bg-emerald-500 h-full rounded-full transition-all duration-300" style="width: 64%"></div>
+            </div>
+          </div>
+
+          <!-- KPI 2: Cumplimiento SLA -->
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-2">
+              <span>CUMPLIMIENTO SLA ÓRDENES</span>
+              <span class="p-1.5 bg-blue-50 text-blue-600 rounded-lg">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+              </span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span class="text-3xl font-bold text-slate-900 font-mono">94.8%</span>
+              <span class="text-xs text-slate-500">2 pausas fuerza mayor</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-3">Pausas por clima/acceso excluidas del cómputo</p>
+          </div>
+
+          <!-- KPI 3: Órdenes Activas -->
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-2">
+              <span>ÓRDENES EN EJECUCIÓN</span>
+              <span class="p-1.5 bg-amber-50 text-amber-600 rounded-lg">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+              </span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span id="kpiActiveOrders" class="text-3xl font-bold text-slate-900 font-mono">4</span>
+              <span class="text-xs font-medium text-amber-600">1 pausada en sitio</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-3">3 cuadrillas activas en Machala y Pasaje</p>
+          </div>
+
+          <!-- KPI 4: Presupuesto Ejecutado -->
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-2">
+              <span>PRESUPUESTO DEVENGADO</span>
+              <span class="p-1.5 bg-slate-100 text-slate-700 rounded-lg">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+              </span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span class="text-3xl font-bold text-slate-900 font-mono">$84.2k</span>
+              <span class="text-xs text-slate-500">de $135.0k</span>
+            </div>
+            <p class="text-[11px] text-emerald-600 font-medium mt-3">CPI: 1.03 (Dentro de margen)</p>
+          </div>
+        </div>
+
+        <!-- S-Curve Chart & SLA Monitor -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Curva S SVG -->
+          <div class="lg:col-span-2 bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Curva S: Avance Planificado vs. Real de Campo</h2>
+                <p class="text-xs text-slate-500">Alimentada automáticamente por cierre de hitos y partes diarios</p>
+              </div>
+              <div class="flex items-center gap-4 text-xs">
+                <span class="flex items-center gap-1.5 text-slate-600">
+                  <span class="w-3 h-0.5 bg-slate-400 border-t-2 border-dashed border-slate-400"></span> Planificado
+                </span>
+                <span class="flex items-center gap-1.5 font-medium text-emerald-700">
+                  <span class="w-3 h-1 bg-emerald-500 rounded"></span> Real Ejecutado
+                </span>
+              </div>
+            </div>
+
+            <!-- Responsive SVG S-Curve -->
+            <div class="w-full overflow-hidden">
+              <svg viewBox="0 0 600 220" class="w-full h-auto">
+                <!-- Grid Lines -->
+                <line x1="45" y1="20" x2="580" y2="20" stroke="#e2e8f0" stroke-width="1" />
+                <line x1="45" y1="60" x2="580" y2="60" stroke="#e2e8f0" stroke-width="1" />
+                <line x1="45" y1="100" x2="580" y2="100" stroke="#e2e8f0" stroke-width="1" />
+                <line x1="45" y1="140" x2="580" y2="140" stroke="#e2e8f0" stroke-width="1" />
+                <line x1="45" y1="180" x2="580" y2="180" stroke="#94a3b8" stroke-width="1.5" />
+
+                <!-- Y Axis Labels -->
+                <text x="35" y="24" text-anchor="end" class="text-[10px] fill-slate-400 font-mono">100%</text>
+                <text x="35" y="64" text-anchor="end" class="text-[10px] fill-slate-400 font-mono">75%</text>
+                <text x="35" y="104" text-anchor="end" class="text-[10px] fill-slate-400 font-mono">50%</text>
+                <text x="35" y="144" text-anchor="end" class="text-[10px] fill-slate-400 font-mono">25%</text>
+                <text x="35" y="184" text-anchor="end" class="text-[10px] fill-slate-400 font-mono">0%</text>
+
+                <!-- X Axis Labels -->
+                <text x="60" y="200" class="text-[10px] fill-slate-500">Sem 1</text>
+                <text x="145" y="200" class="text-[10px] fill-slate-500">Sem 2</text>
+                <text x="230" y="200" class="text-[10px] fill-slate-500">Sem 3</text>
+                <text x="315" y="200" class="text-[10px] fill-slate-500">Sem 4 (Hoy)</text>
+                <text x="400" y="200" class="text-[10px] fill-slate-500">Sem 5</text>
+                <text x="485" y="200" class="text-[10px] fill-slate-500">Sem 6</text>
+                <text x="555" y="200" class="text-[10px] fill-slate-500">Cierre</text>
+
+                <!-- Area under Real Curve -->
+                <defs>
+                  <linearGradient id="emeraldGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#10b981" stop-opacity="0.25"/>
+                    <stop offset="100%" stop-color="#10b981" stop-opacity="0.0"/>
+                  </linearGradient>
+                </defs>
+                <path id="sCurveArea" d="M 60 175 Q 150 155, 230 120 T 335 78 L 335 180 L 60 180 Z" fill="url(#emeraldGrad)" />
+
+                <!-- Planned S-Curve (Dashed) -->
+                <path d="M 60 175 C 160 165, 240 125, 335 85 C 430 45, 500 25, 570 20" fill="none" stroke="#94a3b8" stroke-width="2.5" stroke-dasharray="6 4" />
+
+                <!-- Actual S-Curve (Solid Emerald) -->
+                <path id="sCurveLine" d="M 60 175 Q 150 155, 230 120 T 335 78" fill="none" stroke="#10b981" stroke-width="3.5" stroke-linecap="round" />
+
+                <!-- Current Point Marker -->
+                <circle id="sCurvePoint" cx="335" cy="78" r="5" fill="#059669" stroke="#ffffff" stroke-width="2" />
+                <rect id="sCurveTooltipBg" x="308" y="50" width="54" height="20" rx="4" fill="#0f172a" />
+                <text id="sCurveTooltipText" x="335" y="63" text-anchor="middle" class="text-[10px] fill-white font-mono font-bold">64.0%</text>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Active SLAs & Alerts -->
+          <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+            <div>
+              <h2 class="text-base font-bold text-slate-900 mb-1">Monitor de SLA Críticos</h2>
+              <p class="text-xs text-slate-500 mb-4">Tiempos de respuesta según servicio contratado</p>
+
+              <div class="space-y-3">
+                <div class="p-3 rounded-lg border border-slate-200 bg-slate-50">
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="font-mono text-xs font-bold text-slate-800">OT-1042</span>
+                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-blue-100 text-blue-800">En Curso</span>
+                  </div>
+                  <p class="text-xs font-medium text-slate-700">Instalación Enlace Microondas</p>
+                  <div class="flex items-center justify-between mt-2 text-[11px] text-slate-500">
+                    <span>Téc: Carlos Mendoza</span>
+                    <span class="font-mono font-semibold text-emerald-700">03h 45m rest.</span>
+                  </div>
+                </div>
+
+                <div class="p-3 rounded-lg border border-amber-200 bg-amber-50/60">
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="font-mono text-xs font-bold text-slate-800">OT-1041</span>
+                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-200 text-amber-900">Pausada (Clima)</span>
+                  </div>
+                  <p class="text-xs font-medium text-slate-700">Obra Civil Cimentación Torre B</p>
+                  <div class="flex items-center justify-between mt-2 text-[11px] text-amber-800">
+                    <span>SLA Congelado</span>
+                    <span class="font-mono font-semibold">06h 00m (Intacto)</span>
+                  </div>
+                </div>
+
+                <div class="p-3 rounded-lg border border-slate-200 bg-slate-50">
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="font-mono text-xs font-bold text-slate-800">OT-1039</span>
+                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-200 text-slate-700">Abierta</span>
+                  </div>
+                  <p class="text-xs font-medium text-slate-700">Empalme Fibra Óptica Troncal</p>
+                  <div class="flex items-center justify-between mt-2 text-[11px] text-slate-500">
+                    <span>Sin asignar</span>
+                    <span class="font-mono">SLA: 8h</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <button onclick="switchView('ordenes')" class="mt-4 w-full py-2 text-xs font-semibold text-navy-900 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors">
+              Gestionar todas las órdenes →
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- VIEW 2: ÓRDENES DE TRABAJO & SELECTORES EN CASCADA (/portal/ordenes)  -->
+      <!-- ===================================================================== -->
+      <section id="view-ordenes" class="hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Órdenes de Trabajo</h1>
+            <p class="text-sm text-slate-500">Control operativo, asignación de cuadrillas y prevención de combinaciones inválidas.</p>
+          </div>
+          <button id="btnNewOrder" onclick="openNewOrderModal()" class="inline-flex items-center justify-center gap-2 bg-navy-900 hover:bg-slate-800 text-white text-sm font-semibold px-4 py-2.5 rounded-lg shadow-sm transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+            Nueva Orden de Trabajo
+          </button>
+        </div>
+
+        <!-- UX Improvement Callout -->
+        <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 flex items-start gap-3">
+          <svg class="w-5 h-5 text-blue-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+          <div class="text-xs text-blue-900 leading-relaxed">
+            <strong>Mejora UX Implementada (Selectores en Cascada):</strong> Al hacer clic en <em>"Nueva Orden de Trabajo"</em>, los selectores de <strong>Cliente → Sede → Proyecto → Hito</strong> se filtran dinámicamente en el cliente, eliminando los rechazos por combinaciones cruzadas en el servidor.
+          </div>
+        </div>
+
+        <!-- Filter Tabs -->
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+          <div class="flex flex-wrap gap-1.5" id="orderFilterTabs">
+            <button onclick="filterOrders('todas')" data-filter="todas" class="order-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-navy-900 text-white">Todas (6)</button>
+            <button onclick="filterOrders('abierta')" data-filter="abierta" class="order-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">Abiertas</button>
+            <button onclick="filterOrders('en_curso')" data-filter="en_curso" class="order-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">En Curso</button>
+            <button onclick="filterOrders('pausada')" data-filter="pausada" class="order-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">Pausadas</button>
+            <button onclick="filterOrders('finalizada')" data-filter="finalizada" class="order-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">Finalizadas</button>
+          </div>
+        </div>
+
+        <!-- Orders Grid -->
+        <div id="ordersListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- VIEW 3: HITOS Y AVANCE (/portal/proyectos/[id]/hitos)                 -->
+      <!-- ===================================================================== -->
+      <section id="view-hitos" class="hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-mono bg-slate-200 text-slate-700 px-2 py-0.5 rounded">PRJ-2026-04</span>
+              <span class="text-xs text-slate-500">Cliente: Corporación El Rosado</span>
+            </div>
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight mt-1">Hitos y Avance Ponderado</h1>
+            <p class="text-sm text-slate-500">Deslice el progreso de cada hito para recalcular automáticamente el avance global y la Curva S.</p>
+          </div>
+
+          <!-- Global Weighted Progress Card -->
+          <div class="bg-navy-900 text-white px-5 py-3.5 rounded-xl shadow-md flex items-center gap-4">
+            <div>
+              <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Avance Total Proyecto</div>
+              <div id="hitosTotalProgress" class="text-3xl font-bold font-mono text-emerald-400">64.0%</div>
+            </div>
+            <div class="h-10 w-px bg-slate-700"></div>
+            <div class="text-xs text-slate-300">
+              <div>Peso Total: <strong class="text-white font-mono">100%</strong></div>
+              <div class="text-emerald-400 text-[11px]">✓ Sincronizado con Dashboard</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Milestones List -->
+        <div id="milestonesContainer" class="space-y-4">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- VIEW 4: APP DE CAMPO PWA MÓVIL (/portal/campo/ordenes/[id])           -->
+      <!-- ===================================================================== -->
+      <section id="view-campo" class="hidden">
+        <div class="flex flex-col xl:flex-row items-start gap-8">
+          
+          <!-- Left Column: UX Explanation & Field Checklist Status -->
+          <div class="xl:w-80 shrink-0 space-y-4">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-full">Solución Recomendada</span>
+              <h1 class="text-2xl font-bold text-slate-900 tracking-tight mt-2">App de Campo (PWA)</h1>
+              <p class="text-sm text-slate-600 mt-1 leading-relaxed">
+                Interfaz táctil diseñada para operar con una mano en obra. Desbloquea al administrador permitiendo que el técnico gestione sus propios estados y evidencias.
+              </p>
+            </div>
+
+            <!-- Live Validation Rules Monitor -->
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Reglas de Cierre (Backend)</h3>
+              <ul class="space-y-2 text-xs">
+                <li id="rule-started" class="flex items-center gap-2 text-slate-500">
+                  <span class="w-4 h-4 rounded-full border border-slate-300 flex items-center justify-center text-[10px]">1</span>
+                  Orden iniciada en sitio
+                </li>
+                <li id="rule-before" class="flex items-center gap-2 text-slate-500">
+                  <span class="w-4 h-4 rounded-full border border-slate-300 flex items-center justify-center text-[10px]">2</span>
+                  Foto "ANTES" capturada
+                </li>
+                <li id="rule-after" class="flex items-center gap-2 text-slate-500">
+                  <span class="w-4 h-4 rounded-full border border-slate-300 flex items-center justify-center text-[10px]">3</span>
+                  Foto "DESPUÉS" capturada
+                </li>
+                <li id="rule-checklist" class="flex items-center gap-2 text-slate-500">
+                  <span class="w-4 h-4 rounded-full border border-slate-300 flex items-center justify-center text-[10px]">4</span>
+                  Checklist técnico al 100%
+                </li>
+              </ul>
+              <div class="pt-2 border-t border-slate-100 text-[11px] text-slate-500">
+                Pruebe activar el botón <strong>"PWA Online / Offline"</strong> en la barra superior para simular pérdida de señal en campo.
+              </div>
+            </div>
+          </div>
+
+          <!-- Center/Right: Interactive Mobile Viewport Frame -->
+          <div class="flex-1 flex justify-center w-full py-2">
+            <div class="w-full max-w-[390px] bg-slate-50 rounded-[2.5rem] phone-frame overflow-hidden flex flex-col h-[740px] relative border-4 border-slate-900">
+              
+              <!-- Mobile Notch / Status Bar -->
+              <div class="bg-navy-900 text-white px-6 pt-2.5 pb-1 flex items-center justify-between text-[11px] font-mono">
+                <span>17:59</span>
+                <div class="w-20 h-4 bg-black rounded-full"></div>
+                <span id="mobileSignalText" class="text-emerald-400">5G • GPS</span>
+              </div>
+
+              <!-- Sticky Mobile App Header -->
+              <div class="bg-navy-900 text-white px-4 py-3 shadow-md flex items-center justify-between shrink-0">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="font-mono text-xs text-slate-400">OT-1042</span>
+                    <span id="mobileStatusBadge" class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-slate-700 text-slate-200">Abierta</span>
+                  </div>
+                  <h2 class="text-sm font-semibold truncate max-w-[210px] mt-0.5">Instalación AP Cisco 1562</h2>
+                </div>
+                <div id="mobileOfflineBadge" class="hidden items-center gap-1 bg-rose-600 text-white text-[10px] font-bold px-2 py-1 rounded-full animate-pulse">
+                  <span>Offline</span>
+                </div>
+              </div>
+
+              <!-- Scrollable Mobile Body -->
+              <div class="flex-1 overflow-y-auto p-4 space-y-4 pb-24">
+                
+                <!-- Location & SLA Card -->
+                <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm space-y-2 text-xs">
+                  <div class="flex items-center gap-1.5 text-slate-700 font-medium">
+                    <svg class="w-4 h-4 text-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                    <span>Sede Norte • Planta Industrial Machala</span>
+                  </div>
+                  <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                    <span class="text-slate-500">SLA Servicio:</span>
+                    <span id="mobileSlaTimer" class="font-mono font-bold text-slate-900">04h 30m restantes</span>
+                  </div>
+                </div>
+
+                <!-- Action CTA when 'abierta' -->
+                <div id="mobileStartSection">
+                  <button onclick="mobileStartOrder()" class="w-full py-3.5 px-4 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold rounded-xl shadow-md flex items-center justify-center gap-2 text-sm transition-all">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path></svg>
+                    Iniciar Trabajo en Sitio
+                  </button>
+                </div>
+
+                <!-- Paused Banner when 'pausada' -->
+                <div id="mobilePausedSection" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3.5 space-y-2.5">
+                  <div class="flex items-start gap-2">
+                    <svg class="w-5 h-5 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                    <div>
+                      <div class="text-xs font-bold text-amber-900" id="mobilePauseReasonTitle">Orden Pausada</div>
+                      <p class="text-[11px] text-amber-800 mt-0.5" id="mobilePauseReasonDesc">El reloj de SLA está congelado.</p>
+                    </div>
+                  </div>
+                  <button onclick="mobileResumeOrder()" class="w-full py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-lg shadow-sm">
+                    Reanudar Trabajo
+                  </button>
+                </div>
+
+                <!-- Completed Banner when 'finalizada' -->
+                <div id="mobileCompletedSection" class="hidden bg-emerald-50 border border-emerald-300 rounded-xl p-4 text-center space-y-2">
+                  <div class="w-10 h-10 bg-emerald-600 text-white rounded-full flex items-center justify-center mx-auto">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                  </div>
+                  <div class="text-sm font-bold text-emerald-950">Orden Finalizada con Éxito</div>
+                  <p class="text-xs text-emerald-800">Evidencias y parte diario enviados. Avance de hito actualizado.</p>
+                  <button onclick="mobileResetDemo()" class="text-[11px] font-semibold text-emerald-700 underline pt-1">Reiniciar demo móvil</button>
+                </div>
+
+                <!-- Interactive Work Area (Locked until started) -->
+                <div id="mobileWorkArea" class="space-y-4 opacity-50 pointer-events-none transition-opacity">
+                  
+                  <!-- 1. Photos Before & After -->
+                  <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm space-y-2.5">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-bold text-slate-800">1. Evidencia Fotográfica</span>
+                      <span class="text-[10px] font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded">Obligatorio</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                      <!-- Photo Before Slot -->
+                      <button onclick="toggleMobilePhoto('antes')" id="slot-foto-antes" class="h-28 rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-500 flex flex-col items-center justify-center p-2 text-center transition-all relative overflow-hidden bg-slate-50">
+                        <svg class="w-6 h-6 text-slate-400 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                        <span class="text-[11px] font-bold text-slate-700">Foto ANTES</span>
+                        <span class="text-[10px] text-slate-400">Tocar para simular</span>
+                      </button>
+
+                      <!-- Photo After Slot -->
+                      <button onclick="toggleMobilePhoto('despues')" id="slot-foto-despues" class="h-28 rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-500 flex flex-col items-center justify-center p-2 text-center transition-all relative overflow-hidden bg-slate-50">
+                        <svg class="w-6 h-6 text-slate-400 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                        <span class="text-[11px] font-bold text-slate-700">Foto DESPUÉS</span>
+                        <span class="text-[10px] text-slate-400">Tocar para simular</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- 2. Quality Checklist -->
+                  <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm space-y-2.5">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-bold text-slate-800">2. Checklist de Calidad</span>
+                      <span id="mobileChecklistCounter" class="text-[11px] font-mono text-slate-500">0/3</span>
+                    </div>
+                    <div class="space-y-2" id="mobileChecklistContainer">
+                      <label onclick="toggleMobileCheck(0)" class="flex items-start gap-2.5 p-2.5 rounded-lg border border-slate-200 bg-slate-50/50 cursor-pointer text-xs">
+                        <input type="checkbox" id="mcheck-0" class="mt-0.5 rounded text-emerald-600 pointer-events-none">
+                        <span class="text-slate-700">Verificación EPP y bloqueo eléctrico</span>
+                      </label>
+                      <label onclick="toggleMobileCheck(1)" class="flex items-start gap-2.5 p-2.5 rounded-lg border border-slate-200 bg-slate-50/50 cursor-pointer text-xs">
+                        <input type="checkbox" id="mcheck-1" class="mt-0.5 rounded text-emerald-600 pointer-events-none">
+                        <span class="text-slate-700">Torqueo de soporte y etiquetado</span>
+                      </label>
+                      <label onclick="toggleMobileCheck(2)" class="flex items-start gap-2.5 p-2.5 rounded-lg border border-slate-200 bg-slate-50/50 cursor-pointer text-xs">
+                        <input type="checkbox" id="mcheck-2" class="mt-0.5 rounded text-emerald-600 pointer-events-none">
+                        <span class="text-slate-700">Prueba de enlace y nivel de señal</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <!-- 3. Daily Log Notes -->
+                  <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm space-y-2">
+                    <span class="text-xs font-bold text-slate-800 block">3. Parte Diario y Materiales</span>
+                    <textarea id="mobileNotes" rows="2" placeholder="Ej: 45m cable UTP Cat6A, 2 conectores RJ45 blindados..." class="w-full text-xs p-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-blue-500 resize-none"></textarea>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Sticky Bottom Mobile Action Bar -->
+              <div id="mobileBottomBar" class="hidden absolute bottom-0 inset-x-0 bg-white border-t border-slate-200 p-3 flex gap-2 z-20">
+                <button onclick="openMobilePauseModal()" title="Pausar Orden" class="px-3.5 py-2.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 flex items-center justify-center">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                </button>
+                <button id="mobileFinishBtn" onclick="mobileFinishOrder()" disabled class="flex-1 py-2.5 px-3 rounded-xl font-bold text-xs bg-slate-200 text-slate-400 cursor-not-allowed transition-all">
+                  Complete Evidencias para Cerrar
+                </button>
+              </div>
+
+              <!-- Inside-Phone Pause Reason Modal -->
+              <div id="mobilePauseModal" class="hidden absolute inset-0 bg-slate-900/70 backdrop-blur-xs z-30 flex items-end p-4">
+                <div class="bg-white w-full rounded-2xl p-4 space-y-3 shadow-xl">
+                  <h3 class="text-sm font-bold text-slate-900">Pausar Orden de Trabajo</h3>
+                  <p class="text-xs text-slate-500">Seleccione el motivo. Las pausas por clima o acceso congelan el SLA.</p>
+                  <select id="mobilePauseSelect" class="w-full text-xs p-2.5 rounded-lg border border-slate-300 bg-white">
+                    <option value="Clima adverso (Lluvia intensa)|true">Clima adverso (No cuenta para SLA)</option>
+                    <option value="Falta de acceso / Permiso cliente|true">Falta de acceso (No cuenta para SLA)</option>
+                    <option value="Espera de material en bodega|false">Falta de material (Sí cuenta para SLA)</option>
+                  </select>
+                  <div class="flex gap-2 pt-1">
+                    <button onclick="closeMobilePauseModal()" class="flex-1 py-2 text-xs font-semibold text-slate-600 bg-slate-100 rounded-lg">Cancelar</button>
+                    <button onclick="confirmMobilePause()" class="flex-1 py-2 text-xs font-semibold text-white bg-amber-600 rounded-lg">Confirmar Pausa</button>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: NUEVA ORDEN DE TRABAJO CON SELECTORES EN CASCADA                   -->
+  <!-- ========================================================================= -->
+  <div id="newOrderModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-navy-900 text-white px-6 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold">Crear Orden de Trabajo</h3>
+          <p class="text-xs text-slate-400">Selectores dependientes validados en cascada</p>
+        </div>
+        <button onclick="closeNewOrderModal()" class="text-slate-400 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+
+      <form onsubmit="submitNewOrder(event)" class="p-6 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- 1. Cliente -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">1. Cliente *</label>
+            <select id="selCliente" onchange="onCascadeCliente()" required class="w-full text-sm p-2.5 rounded-lg border border-slate-300 bg-white focus:border-navy-900 focus:outline-none">
+              <option value="">Seleccione cliente...</option>
+              <option value="cli-1">Corporación El Rosado</option>
+              <option value="cli-2">Consorcio Puerto Bolívar</option>
+            </select>
+          </div>
+
+          <!-- 2. Sede -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">2. Sede / Ubicación *</label>
+            <select id="selSede" onchange="onCascadeSede()" disabled required class="w-full text-sm p-2.5 rounded-lg border border-slate-300 bg-slate-100 text-slate-500 disabled:cursor-not-allowed focus:border-navy-900 focus:outline-none">
+              <option value="">Primero elija cliente</option>
+            </select>
+          </div>
+
+          <!-- 3. Proyecto -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">3. Proyecto *</label>
+            <select id="selProyecto" onchange="onCascadeProyecto()" disabled required class="w-full text-sm p-2.5 rounded-lg border border-slate-300 bg-slate-100 text-slate-500 disabled:cursor-not-allowed focus:border-navy-900 focus:outline-none">
+              <option value="">Primero elija sede</option>
+            </select>
+          </div>
+
+          <!-- 4. Hito -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">4. Hito Asociado *</label>
+            <select id="selHito" disabled required class="w-full text-sm p-2.5 rounded-lg border border-slate-300 bg-slate-100 text-slate-500 disabled:cursor-not-allowed focus:border-navy-900 focus:outline-none">
+              <option value="">Primero elija proyecto</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Servicio (Define SLA automáticamente) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tipo de Servicio (Define SLA) *</label>
+            <select id="selServicio" onchange="updateSlaPreview()" required class="w-full text-sm p-2.5 rounded-lg border border-slate-300 bg-white">
+              <option value="Instalación Enlace RF|4h">Instalación Enlace RF (SLA: 4h)</option>
+              <option value="Obra Civil / Cimentación|24h">Obra Civil / Cimentación (SLA: 24h)</option>
+              <option value="Fusión Fibra Óptica|8h">Fusión Fibra Óptica (SLA: 8h)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Técnico Asignado</label>
+            <select id="selTecnico" class="w-full text-sm p-2.5 rounded-lg border border-slate-300 bg-white">
+              <option value="Carlos Mendoza">Carlos Mendoza (Cuadrilla 1)</option>
+              <option value="Luis Villavicencio">Luis Villavicencio (Cuadrilla 2)</option>
+              <option value="Sin asignar">Dejar sin asignar</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Descripción de la Orden *</label>
+          <input id="inpOrdenTitulo" type="text" required placeholder="Ej: Montaje de mástil autosoportado 12m en terraza" class="w-full text-sm p-2.5 rounded-lg border border-slate-300">
+        </div>
+
+        <div class="flex items-center justify-between pt-3 border-t border-slate-100">
+          <span id="modalSlaBadge" class="text-xs font-mono bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded">
+            SLA Calculado: 4 horas
+          </span>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeNewOrderModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">Cancelar</button>
+            <button type="submit" class="px-4 py-2 text-xs font-semibold text-white bg-navy-900 hover:bg-slate-800 rounded-lg shadow-sm">Crear Orden</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- FLOATING NOTIFICATION TOAST -->
+  <div id="toastNotification" class="fixed bottom-5 right-5 bg-navy-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 text-xs font-medium flex items-center gap-2.5 transform translate-y-24 opacity-0 transition-all duration-300 z-50">
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toastMessage">Acción completada</span>
+  </div>
+
+  <!-- JAVASCRIPT APPLICATION LOGIC -->
+  <script>
+    // =========================================================================
+    // 1. MOCK DATABASE & STATE
+    // =========================================================================
+    let currentRole = 'admin';
+    let isOnline = true;
+    let offlineQueueCount = 0;
+    let currentOrderFilter = 'todas';
+
+    // Relational Mock Data for Cascading Selectors
+    const db = {
+      sedes: [
+        { id: 'sede-1', clienteId: 'cli-1', nombre: 'Sede Norte • Planta Machala' },
+        { id: 'sede-2', clienteId: 'cli-1', nombre: 'Centro Logístico Pasaje' },
+        { id: 'sede-3', clienteId: 'cli-2', nombre: 'Terminal Marítimo Muelle 4' }
+      ],
+      proyectos: [
+        { id: 'prj-1', sedeId: 'sede-1', nombre: 'PRJ-2026-04: Red Fibra & Torres El Oro' },
+        { id: 'prj-2', sedeId: 'sede-2', nombre: 'PRJ-2026-07: Enlace Redundante Pasaje' },
+        { id: 'prj-3', sedeId: 'sede-3', nombre: 'PRJ-2026-09: Videovigilancia Perimetral' }
+      ],
+      hitos: [
+        { id: 'hit-1', proyectoId: 'prj-1', nombre: 'H1: Replanteo y Obra Civil' },
+        { id: 'hit-2', proyectoId: 'prj-1', nombre: 'H2: Izaje de Torres y Antenas' },
+        { id: 'hit-3', proyectoId: 'prj-1', nombre: 'H3: Tendido y Fusión de Fibra' },
+        { id: 'hit-4', proyectoId: 'prj-2', nombre: 'H1: Instalación Radioenlaces' },
+        { id: 'hit-5', proyectoId: 'prj-3', nombre: 'H1: Canalización Subterránea' }
+      ],
+      milestones: [
+        { id: 'm1', code: 'HITO-01', title: 'Ingeniería de Detalle y Replanteo Topográfico', weight: 15, progress: 100, budget: '$18,500', dates: '01 Nov - 12 Nov' },
+        { id: 'm2', code: 'HITO-02', title: 'Obra Civil: Cimentación y Anclajes de Torres', weight: 30, progress: 80, budget: '$42,000', dates: '13 Nov - 28 Nov' },
+        { id: 'm3', code: 'HITO-03', title: 'Montaje de Estructura Metálica y Enlaces RF', weight: 35, progress: 60, budget: '$48,500', dates: '29 Nov - 14 Dic' },
+        { id: 'm4', code: 'HITO-04', title: 'Pruebas de Comisionamiento y Entrega Dossier', weight: 20, progress: 20, budget: '$26,000', dates: '15 Dic - 22 Dic' }
+      ],
+      orders: [
+        { id: 'OT-1042', title: 'Instalación AP Cisco 1562 - Torre B', client: 'Corporación El Rosado', site: 'Sede Norte • Planta Machala', status: 'en_curso', sla: '04h 30m', tech: 'Carlos Mendoza' },
+        { id: 'OT-1041', title: 'Obra Civil Cimentación Torre B', client: 'Corporación El Rosado', site: 'Sede Norte • Planta Machala', status: 'pausada', sla: 'Congelado (Clima)', tech: 'Luis Villavicencio' },
+        { id: 'OT-1040', title: 'Certificación de 24 Puntos Cat6A', client: 'Corporación El Rosado', site: 'Centro Logístico Pasaje', status: 'finalizada', sla: 'Cumplido', tech: 'Carlos Mendoza' },
+        { id: 'OT-1039', title: 'Empalme Fibra Óptica Troncal 48 Hilos', client: 'Corporación El Rosado', site: 'Sede Norte • Planta Machala', status: 'abierta', sla: '08h 00m', tech: 'Sin asignar' },
+        { id: 'OT-1038', title: 'Montaje Gabinete Outdoor IP66', client: 'Consorcio Puerto Bolívar', site: 'Terminal Marítimo Muelle 4', status: 'en_curso', sla: '02h 15m', tech: 'Luis Villavicencio' },
+        { id: 'OT-1037', title: 'Puesta a Tierra y Pararrayos Muelle 4', client: 'Consorcio Puerto Bolívar', site: 'Terminal Marítimo Muelle 4', status: 'finalizada', sla: 'Cumplido', tech: 'Carlos Mendoza' }
+      ]
+    };
+
+    // Mobile Field App State
+    let mobileState = {
+      status: 'abierta',
+      fotoAntes: false,
+      fotoDespues: false,
+      checks: [false, false, false],
+      pauseReason: '',
+      freezeSla: true
+    };
+
+    // =========================================================================
+    // 2. NAVIGATION & ROLE SWITCHING
+    // =========================================================================
+    function switchView(viewName) {
+      const views = ['dashboard', 'ordenes', 'hitos', 'campo'];
+      const routes = {
+        dashboard: '/portal',
+        ordenes: '/portal/ordenes',
+        hitos: '/portal/proyectos/PRJ-2026-04/hitos',
+        campo: '/portal/campo/ordenes/OT-1042'
+      };
+
+      views.forEach(v => {
+        document.getElementById(`view-${v}`).classList.add('hidden');
+        const btn = document.getElementById(`nav-${v}`);
+        btn.classList.remove('bg-navy-900', 'text-white');
+        btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+      });
+
+      document.getElementById(`view-${viewName}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`nav-${viewName}`);
+      activeBtn.classList.remove('text-slate-600', 'hover:bg-slate-100');
+      activeBtn.classList.add('bg-navy-900', 'text-white');
+
+      document.getElementById('currentRouteDisplay').textContent = `Ruta: ${routes[viewName]}`;
+    }
+
+    function handleRoleChange() {
+      currentRole = document.getElementById('roleSwitcher').value;
+      const desc = document.getElementById('roleDescription');
+      const btnNewOrder = document.getElementById('btnNewOrder');
+
+      if (currentRole === 'admin') {
+        desc.textContent = 'Rol Administrador: Acceso total a clientes, contratos, hitos y control de órdenes.';
+        btnNewOrder.classList.remove('hidden');
+        switchView('dashboard');
+      } else if (currentRole === 'pm') {
+        desc.textContent = 'Rol Project Manager: Gestiona hitos de sus proyectos y crea órdenes en sus sedes asignadas.';
+        btnNewOrder.classList.remove('hidden');
+        switchView('hitos');
+      } else if (currentRole === 'tecnico') {
+        desc.textContent = 'Rol Técnico de Campo: Redirigido automáticamente a la App PWA (/portal/campo). Solo ve sus órdenes asignadas.';
+        btnNewOrder.classList.add('hidden');
+        switchView('campo');
+      }
+      showToast(`Vista cambiada a perfil: ${currentRole.toUpperCase()}`);
+    }
+
+    // =========================================================================
+    // 3. OFFLINE / ONLINE PWA SIMULATOR
+    // =========================================================================
+    function toggleNetwork() {
+      isOnline = !isOnline;
+      const btn = document.getElementById('networkToggleBtn');
+      const dot = document.getElementById('networkDot');
+      const label = document.getElementById('networkLabel');
+      const mobileBadge = document.getElementById('mobileOfflineBadge');
+      const mobileSignal = document.getElementById('mobileSignalText');
+
+      if (isOnline) {
+        btn.className = 'flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all bg-emerald-950/60 border-emerald-500/40 text-emerald-300 hover:bg-emerald-900/60';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        label.textContent = 'PWA Online';
+        mobileBadge.classList.add('hidden');
+        mobileBadge.classList.remove('flex');
+        mobileSignal.textContent = '5G • GPS';
+        mobileSignal.className = 'text-emerald-400';
+
+        if (offlineQueueCount > 0) {
+          showToast(`Sincronizando ${offlineQueueCount} acciones guardadas en IndexedDB...`);
+          offlineQueueCount = 0;
+          updateSyncWidget();
+        } else {
+          showToast('Conexión restablecida con Supabase');
+        }
+      } else {
+        btn.className = 'flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all bg-rose-950/80 border-rose-500/50 text-rose-200 hover:bg-rose-900/80';
+        dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+        label.textContent = 'Sin Señal (Offline)';
+        mobileBadge.classList.remove('hidden');
+        mobileBadge.classList.add('flex');
+        mobileSignal.textContent = 'SIN RED';
+        mobileSignal.className = 'text-rose-400 font-bold';
+        showToast('Modo Offline activo: Los datos de campo se encolarán localmente.');
+      }
+    }
+
+    function recordAction(actionLabel) {
+      if (!isOnline) {
+        offlineQueueCount++;
+        updateSyncWidget();
+        showToast(`[Offline] Encolado en dispositivo: ${actionLabel}`);
+      } else {
+        showToast(`Guardado en servidor: ${actionLabel}`);
+      }
+    }
+
+    function updateSyncWidget() {
+      const badge = document.getElementById('syncQueueBadge');
+      const text = document.getElementById('syncStatusText');
+      badge.textContent = `${offlineQueueCount} pend.`;
+      if (offlineQueueCount > 0) {
+        badge.className = 'font-mono text-[11px] px-1.5 py-0.5 rounded bg-amber-200 text-amber-900 font-bold';
+        text.textContent = 'Datos almacenados en IndexedDB esperando reconexión.';
+      } else {
+        badge.className = 'font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-700';
+        text.textContent = 'Conectado a Supabase. Cambios se guardan en tiempo real.';
+      }
+    }
+
+    // =========================================================================
+    // 4. HITOS & WEIGHTED PROGRESS RECALCULATION
+    // =========================================================================
+    function renderMilestones() {
+      const container = document.getElementById('milestonesContainer');
+      container.innerHTML = db.milestones.map((m, idx) => {
+        const contribution = ((m.weight * m.progress) / 100).toFixed(1);
+        const canEdit = currentRole !== 'tecnico';
+        return `
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm transition-all">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-xs font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">${m.code}</span>
+                  <span class="text-xs font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">Peso: ${m.weight}%</span>
+                  <span class="text-xs text-slate-400">${m.dates}</span>
+                </div>
+                <h3 class="text-base font-bold text-slate-900 mt-1">${m.title}</h3>
+              </div>
+              <div class="text-right">
+                <span class="text-xl font-bold font-mono text-slate-900">${m.progress}%</span>
+                <div class="text-[11px] text-emerald-700 font-medium">Aporta +${contribution}% al total</div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-4">
+              <input 
+                type="range" 
+                min="0" 
+                max="100" 
+                step="5" 
+                value="${m.progress}" 
+                ${canEdit ? '' : 'disabled'}
+                oninput="updateMilestoneProgress(${idx}, this.value)"
+                class="w-full bg-slate-200 rounded-lg h-2"
+                style="background: linear-gradient(to right, #10b981 ${m.progress}%, #e2e8f0 ${m.progress}%);"
+              />
+              <span class="text-xs font-mono text-slate-500 w-20 text-right shrink-0">${m.budget}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+      recalculateProjectProgress();
+    }
+
+    function updateMilestoneProgress(index, newVal) {
+      db.milestones[index].progress = parseInt(newVal, 10);
+      renderMilestones();
+    }
+
+    function recalculateProjectProgress() {
+      const total = db.milestones.reduce((acc, m) => acc + (m.weight * m.progress) / 100, 0);
+      const formatted = total.toFixed(1) + '%';
+      const rounded = Math.round(total) + '%';
+
+      document.getElementById('hitosTotalProgress').textContent = formatted;
+      document.getElementById('kpiProjectProgress').textContent = formatted;
+      document.getElementById('kpiProgressBar').style.width = rounded;
+      document.getElementById('sidebarProgressBadge').textContent = rounded;
+
+      // Dynamically update S-Curve endpoint Y coordinate
+      const yCoord = Math.round(180 - (total / 100) * 160);
+      const line = document.getElementById('sCurveLine');
+      const area = document.getElementById('sCurveArea');
+      const point = document.getElementById('sCurvePoint');
+      const tooltipBg = document.getElementById('sCurveTooltipBg');
+      const tooltipText = document.getElementById('sCurveTooltipText');
+
+      if (line && point) {
+        line.setAttribute('d', `M 60 175 Q 150 155, 230 120 T 335 ${yCoord}`);
+        area.setAttribute('d', `M 60 175 Q 150 155, 230 120 T 335 ${yCoord} L 335 180 L 60 180 Z`);
+        point.setAttribute('cy', yCoord);
+        tooltipBg.setAttribute('y', yCoord - 28);
+        tooltipText.setAttribute('y', yCoord - 15);
+        tooltipText.textContent = formatted;
+      }
+    }
+
+    // =========================================================================
+    // 5. WORK ORDERS & CASCADING SELECTORS
+    // =========================================================================
+    function renderOrders() {
+      const container = document.getElementById('ordersListContainer');
+      const filtered = currentOrderFilter === 'todas' 
+        ? db.orders 
+        : db.orders.filter(o => o.status === currentOrderFilter);
+
+      document.getElementById('badgeOrdenesCount').textContent = db.orders.length;
+
+      const statusConfig = {
+        abierta: { label: 'Abierta', cls: 'bg-slate-100 text-slate-700 border-slate-200' },
+        en_curso: { label: 'En Curso', cls: 'bg-blue-50 text-blue-700 border-blue-200' },
+        pausada: { label: 'Pausada', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
+        finalizada: { label: 'Finalizada', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' }
+      };
+
+      container.innerHTML = filtered.map(o => {
+        const st = statusConfig[o.status];
+        return `
+          <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:border-slate-300 transition-all flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="font-mono text-xs font-bold text-slate-800">${o.id}</span>
+                <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${st.cls}">${st.label}</span>
+              </div>
+              <h3 class="text-sm font-bold text-slate-900">${o.title}</h3>
+              <p class="text-xs text-slate-500 mt-0.5">${o.client} • ${o.site}</p>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+              <span class="text-slate-600">Téc: <strong>${o.tech}</strong></span>
+              <span class="font-mono text-[11px] bg-slate-100 px-2 py-0.5 rounded text-slate-700">SLA: ${o.sla}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function filterOrders(status) {
+      currentOrderFilter = status;
+      document.querySelectorAll('.order-tab').forEach(btn => {
+        if (btn.dataset.filter === status) {
+          btn.className = 'order-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-navy-900 text-white';
+        } else {
+          btn.className = 'order-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-white text-slate-600 border border-slate-200 hover:bg-slate-50';
+        }
+      });
+      renderOrders();
+    }
+
+    // Cascading Modal Controls
+    function openNewOrderModal() {
+      document.getElementById('newOrderModal').classList.remove('hidden');
+    }
+
+    function closeNewOrderModal() {
+      document.getElementById('newOrderModal').classList.add('hidden');
+    }
+
+    function onCascadeCliente() {
+      const cliId = document.getElementById('selCliente').value;
+      const selSede = document.getElementById('selSede');
+      const selProyecto = document.getElementById('selProyecto');
+      const selHito = document.getElementById('selHito');
+
+      // Reset downstream
+      selProyecto.innerHTML = '<option value="">Primero elija sede</option>';
+      selProyecto.disabled = true;
+      selProyecto.classList.add('bg-slate-100', 'text-slate-500');
+      selHito.innerHTML = '<option value="">Primero elija proyecto</option>';
+      selHito.disabled = true;
+      selHito.classList.add('bg-slate-100', 'text-slate-500');
+
+      if (!cliId) {
+        selSede.innerHTML = '<option value="">Primero elija cliente</option>';
+        selSede.disabled = true;
+        selSede.classList.add('bg-slate-100', 'text-slate-500');
+        return;
+      }
+
+      const sedes = db.sedes.filter(s => s.clienteId === cliId);
+      selSede.innerHTML = '<option value="">Seleccione sede...</option>' + 
+        sedes.map(s => `<option value="${s.id}">${s.nombre}</option>`).join('');
+      selSede.disabled = false;
+      selSede.classList.remove('bg-slate-100', 'text-slate-500');
+      selSede.classList.add('bg-white', 'text-slate-900');
+    }
+
+    function onCascadeSede() {
+      const sedeId = document.getElementById('selSede').value;
+      const selProyecto = document.getElementById('selProyecto');
+      const selHito = document.getElementById('selHito');
+
+      selHito.innerHTML = '<option value="">Primero elija proyecto</option>';
+      selHito.disabled = true;
+      selHito.classList.add('bg-slate-100', 'text-slate-500');
+
+      if (!sedeId) {
+        selProyecto.innerHTML = '<option value="">Primero elija sede</option>';
+        selProyecto.disabled = true;
+        selProyecto.classList.add('bg-slate-100', 'text-slate-500');
+        return;
+      }
+
+      const proyectos = db.proyectos.filter(p => p.sedeId === sedeId);
+      selProyecto.innerHTML = '<option value="">Seleccione proyecto...</option>' + 
+        proyectos.map(p => `<option value="${p.id}">${p.nombre}</option>`).join('');
+      selProyecto.disabled = false;
+      selProyecto.classList.remove('bg-slate-100', 'text-slate-500');
+      selProyecto.classList.add('bg-white', 'text-slate-900');
+    }
+
+    function onCascadeProyecto() {
+      const prjId = document.getElementById('selProyecto').value;
+      const selHito = document.getElementById('selHito');
+
+      if (!prjId) {
+        selHito.innerHTML = '<option value="">Primero elija proyecto</option>';
+        selHito.disabled = true;
+        selHito.classList.add('bg-slate-100', 'text-slate-500');
+        return;
+      }
+
+      const hitos = db.hitos.filter(h => h.proyectoId === prjId);
+      selHito.innerHTML = '<option value="">Seleccione hito...</option>' + 
+        hitos.map(h => `<option value="${h.id}">${h.nombre}</option>`).join('');
+      selHito.disabled = false;
+      selHito.classList.remove('bg-slate-100', 'text-slate-500');
+      selHito.classList.add('bg-white', 'text-slate-900');
+    }
+
+    function updateSlaPreview() {
+      const val = document.getElementById('selServicio').value;
+      const sla = val.split('|')[1];
+      document.getElementById('modalSlaBadge').textContent = `SLA Calculado: ${sla}`;
+    }
+
+    function submitNewOrder(e) {
+      e.preventDefault();
+      const cliSel = document.getElementById('selCliente');
+      const sedeSel = document.getElementById('selSede');
+      const servVal = document.getElementById('selServicio').value.split('|');
+      const tech = document.getElementById('selTecnico').value;
+      const title = document.getElementById('inpOrdenTitulo').value;
+
+      const newId = `OT-${1043 + db.orders.length}`;
+      db.orders.unshift({
+        id: newId,
+        title: title,
+        client: cliSel.options[cliSel.selectedIndex].text,
+        site: sedeSel.options[sedeSel.selectedIndex].text,
+        status: 'abierta',
+        sla: servVal[1],
+        tech: tech
+      });
+
+      renderOrders();
+      closeNewOrderModal();
+      e.target.reset();
+      onCascadeCliente();
+      recordAction(`Orden ${newId} creada con combinación validada`);
+    }
+
+    // =========================================================================
+    // 6. MOBILE FIELD APP PWA INTERACTIVE LOGIC
+    // =========================================================================
+    function updateMobileUI() {
+      const badge = document.getElementById('mobileStatusBadge');
+      const startSec = document.getElementById('mobileStartSection');
+      const pausedSec = document.getElementById('mobilePausedSection');
+      const completedSec = document.getElementById('mobileCompletedSection');
+      const workArea = document.getElementById('mobileWorkArea');
+      const bottomBar = document.getElementById('mobileBottomBar');
+      const slaTimer = document.getElementById('mobileSlaTimer');
+
+      // Reset visibility
+      startSec.classList.add('hidden');
+      pausedSec.classList.add('hidden');
+      completedSec.classList.add('hidden');
+      bottomBar.classList.add('hidden');
+      workArea.classList.add('opacity-50', 'pointer-events-none');
+
+      if (mobileState.status === 'abierta') {
+        badge.textContent = 'Abierta';
+        badge.className = 'text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-slate-700 text-slate-200';
+        startSec.classList.remove('hidden');
+        slaTimer.textContent = '04h 30m restantes';
+        slaTimer.className = 'font-mono font-bold text-slate-900';
+      } else if (mobileState.status === 'en_curso') {
+        badge.textContent = 'En Curso';
+        badge.className = 'text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-blue-600 text-white';
+        workArea.classList.remove('opacity-50', 'pointer-events-none');
+        bottomBar.classList.remove('hidden');
+        slaTimer.textContent = '04h 12m (Corriendo)';
+        slaTimer.className = 'font-mono font-bold text-blue-700';
+      } else if (mobileState.status === 'pausada') {
+        badge.textContent = 'Pausada';
+        badge.className = 'text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-amber-500 text-slate-950';
+        pausedSec.classList.remove('hidden');
+        document.getElementById('mobilePauseReasonTitle').textContent = `Pausada: ${mobileState.pauseReason}`;
+        document.getElementById('mobilePauseReasonDesc').textContent = mobileState.freezeSla 
+          ? 'Fuerza mayor: El reloj de SLA está congelado.' 
+          : 'Pausa operativa: El reloj de SLA sigue corriendo.';
+        slaTimer.textContent = mobileState.freezeSla ? 'CONGELADO' : '04h 05m (Corriendo)';
+        slaTimer.className = 'font-mono font-bold text-amber-600';
+      } else if (mobileState.status === 'finalizada') {
+        badge.textContent = 'Finalizada';
+        badge.className = 'text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-emerald-600 text-white';
+        completedSec.classList.remove('hidden');
+        slaTimer.textContent = 'Cerrado en SLA ✓';
+        slaTimer.className = 'font-mono font-bold text-emerald-700';
+      }
+
+      // Update Validation Rules Checklist on left panel
+      const allChecks = mobileState.checks.every(Boolean);
+      const isStarted = mobileState.status !== 'abierta';
+      setRuleStatus('rule-started', isStarted);
+      setRuleStatus('rule-before', mobileState.fotoAntes);
+      setRuleStatus('rule-after', mobileState.fotoDespues);
+      setRuleStatus('rule-checklist', allChecks);
+
+      // Update Finish Button
+      const finishBtn = document.getElementById('mobileFinishBtn');
+      const canFinish = mobileState.fotoAntes && mobileState.fotoDespues && allChecks;
+      if (canFinish) {
+        finishBtn.disabled = false;
+        finishBtn.className = 'flex-1 py-2.5 px-3 rounded-xl font-bold text-xs bg-emerald-600 hover:bg-emerald-700 text-white shadow-md cursor-pointer transition-all';
+        finishBtn.textContent = 'Finalizar y Sincronizar ✓';
+      } else {
+        finishBtn.disabled = true;
+        finishBtn.className = 'flex-1 py-2.5 px-3 rounded-xl font-bold text-xs bg-slate-200 text-slate-400 cursor-not-allowed transition-all';
+        finishBtn.textContent = 'Complete Evidencias para Cerrar';
+      }
+    }
+
+    function setRuleStatus(id, passed) {
+      const el = document.getElementById(id);
+      if (passed) {
+        el.className = 'flex items-center gap-2 text-emerald-700 font-semibold';
+        el.querySelector('span').className = 'w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px]';
+        el.querySelector('span').textContent = '✓';
+      } else {
+        el.className = 'flex items-center gap-2 text-slate-500';
+        el.querySelector('span').className = 'w-4 h-4 rounded-full border border-slate-300 flex items-center justify-center text-[10px]';
+      }
+    }
+
+    function mobileStartOrder() {
+      mobileState.status = 'en_curso';
+      updateMobileUI();
+      recordAction('OT-1042 iniciada en sitio');
+    }
+
+    function toggleMobilePhoto(type) {
+      if (type === 'antes') {
+        mobileState.fotoAntes = !mobileState.fotoAntes;
+        const slot = document.getElementById('slot-foto-antes');
+        if (mobileState.fotoAntes) {
+          slot.className = 'h-28 rounded-xl border-2 border-emerald-500 bg-emerald-900 text-white flex flex-col items-center justify-center p-2 text-center relative overflow-hidden';
+          slot.innerHTML = `<span class="text-xs font-bold">✓ Foto ANTES</span><span class="text-[10px] text-emerald-300 font-mono mt-1">IMG_2026_01.jpg</span>`;
+          recordAction('Foto ANTES capturada');
+        } else {
+          slot.className = 'h-28 rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-500 flex flex-col items-center justify-center p-2 text-center bg-slate-50';
+          slot.innerHTML = `<span class="text-[11px] font-bold text-slate-700">Foto ANTES</span><span class="text-[10px] text-slate-400">Tocar para simular</span>`;
+        }
+      } else {
+        mobileState.fotoDespues = !mobileState.fotoDespues;
+        const slot = document.getElementById('slot-foto-despues');
+        if (mobileState.fotoDespues) {
+          slot.className = 'h-28 rounded-xl border-2 border-emerald-500 bg-slate-800 text-white flex flex-col items-center justify-center p-2 text-center relative overflow-hidden';
+          slot.innerHTML = `<span class="text-xs font-bold text-emerald-400">✓ Foto DESPUÉS</span><span class="text-[10px] text-slate-300 font-mono mt-1">IMG_2026_02.jpg</span>`;
+          recordAction('Foto DESPUÉS capturada');
+        } else {
+          slot.className = 'h-28 rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-500 flex flex-col items-center justify-center p-2 text-center bg-slate-50';
+          slot.innerHTML = `<span class="text-[11px] font-bold text-slate-700">Foto DESPUÉS</span><span class="text-[10px] text-slate-400">Tocar para simular</span>`;
+        }
+      }
+      updateMobileUI();
+    }
+
+    function toggleMobileCheck(idx) {
+      mobileState.checks[idx] = !mobileState.checks[idx];
+      const cb = document.getElementById(`mcheck-${idx}`);
+      cb.checked = mobileState.checks[idx];
+      const count = mobileState.checks.filter(Boolean).length;
+      document.getElementById('mobileChecklistCounter').textContent = `${count}/3`;
+      updateMobileUI();
+    }
+
+    function openMobilePauseModal() {
+      document.getElementById('mobilePauseModal').classList.remove('hidden');
+    }
+
+    function closeMobilePauseModal() {
+      document.getElementById('mobilePauseModal').classList.add('hidden');
+    }
+
+    function confirmMobilePause() {
+      const val = document.getElementById('mobilePauseSelect').value.split('|');
+      mobileState.pauseReason = val[0];
+      mobileState.freezeSla = val[1] === 'true';
+      mobileState.status = 'pausada';
+      closeMobilePauseModal();
+      updateMobileUI();
+      recordAction(`OT-1042 pausada (${mobileState.pauseReason})`);
+    }
+
+    function mobileResumeOrder() {
+      mobileState.status = 'en_curso';
+      updateMobileUI();
+      recordAction('OT-1042 reanudada en sitio');
+    }
+
+    function mobileFinishOrder() {
+      mobileState.status = 'finalizada';
+      const order = db.orders.find(o => o.id === 'OT-1042');
+      if (order) {
+        order.status = 'finalizada';
+        order.sla = 'Cumplido';
+        renderOrders();
+      }
+      updateMobileUI();
+      recordAction('OT-1042 finalizada con evidencias completas');
+    }
+
+    function mobileResetDemo() {
+      mobileState = { status: 'abierta', fotoAntes: false, fotoDespues: false, checks: [false, false, false], pauseReason: '', freezeSla: true };
+      [0, 1, 2].forEach(i => document.getElementById(`mcheck-${i}`).checked = false);
+      document.getElementById('mobileChecklistCounter').textContent = '0/3';
+      document.getElementById('slot-foto-antes').className = 'h-28 rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-500 flex flex-col items-center justify-center p-2 text-center bg-slate-50';
+      document.getElementById('slot-foto-antes').innerHTML = `<span class="text-[11px] font-bold text-slate-700">Foto ANTES</span><span class="text-[10px] text-slate-400">Tocar para simular</span>`;
+      document.getElementById('slot-foto-despues').className = 'h-28 rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-500 flex flex-col items-center justify-center p-2 text-center bg-slate-50';
+      document.getElementById('slot-foto-despues').innerHTML = `<span class="text-[11px] font-bold text-slate-700">Foto DESPUÉS</span><span class="text-[10px] text-slate-400">Tocar para simular</span>`;
+      updateMobileUI();
+    }
+
+    // =========================================================================
+    // 7. TOAST HELPER & INIT
+    // =========================================================================
+    let toastTimeout;
+    function showToast(msg) {
+      const toast = document.getElementById('toastNotification');
+      document.getElementById('toastMessage').textContent = msg;
+      toast.classList.remove('translate-y-24', 'opacity-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('translate-y-24', 'opacity-0');
+      }, 3200);
+    }
+
+    // Initialize Views
+    window.addEventListener('DOMContentLoaded', () => {
+      renderMilestones();
+      renderOrders();
+      updateMobileUI();
+    });
+  </script>
+</body>
+</html>

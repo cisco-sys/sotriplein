@@ -10,9 +10,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
       <header className="bg-navy text-white">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
           <strong>SOTRIPLEIN</strong>
-          <Link href="/login" className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-navy">
-            Acceso clientes
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link href="/prototipo" className="text-sm text-sky-100 underline">
+              Prototipo de módulos
+            </Link>
+            <Link href="/login" className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-navy">
+              Acceso clientes
+            </Link>
+          </div>
         </div>
       </header>
       <section className="bg-navy px-6 py-16 text-white">
