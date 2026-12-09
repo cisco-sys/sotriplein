@@ -1,3 +1,4 @@
+import { NominaMenuLink } from "@/components/nomina/NominaMenuLink";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
@@ -15,6 +16,9 @@ export default async function Pm() {
         </form>
       </div>
       <p className="mt-1 text-sm text-ink">{user.fullName}</p>
+      <nav className="mt-4" aria-label="Módulos">
+        <NominaMenuLink role={user.role} />
+      </nav>
       <section className="mt-6 grid gap-3 sm:grid-cols-3">
         <article className="rounded-xl border border-line bg-white p-4"><p className="text-xs text-ink">SPI</p><p className="text-2xl font-bold">Pendiente</p></article>
         <article className="rounded-xl border border-line bg-white p-4"><p className="text-xs text-ink">CPI</p><p className="text-2xl font-bold">Pendiente</p></article>
