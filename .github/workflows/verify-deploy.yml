@@ -1,0 +1,38 @@
+# Tras cada despliegue de producción en Vercel: comprueba commit en vivo + base.
+# Requiere: Vercel → Project Settings → Git → "deployment_status Events".
+name: Verificar despliegue
+
+on:
+  deployment_status:
+
+jobs:
+  verificar:
+    if: github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production'
+    runs-on: ubuntu-latest
+    steps:
+      - name: El sitio sirve este commit y la base responde
+        env:
+          URL: ${{ github.event.deployment_status.environment_url }}
+          SHA: ${{ github.event.deployment.sha }}
+        run: |
+          for i in 1 2 3 4 5 6; do
+            body=$(curl -sS -m 20 "$URL/api/health" || true)
+            echo "Intento $i: $body"
+            live=$(echo "$body" | jq -r '.commit // empty' 2>/dev/null || true)
+            db=$(echo "$body" | jq -r '.db // empty' 2>/dev/null || true)
+            if [ "$live" = "$SHA" ] && [ "$db" = "ok" ]; then
+              echo "OK: desplegado $SHA y la base responde"
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "FALLO: el sitio no sirve el commit $SHA o la base no responde"
+          exit 1
+
+  despliegue-fallido:
+    if: github.event.deployment_status.state == 'failure' || github.event.deployment_status.state == 'error'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "El despliegue de ${{ github.event.deployment.sha }} FALLÓ en Vercel. Revisa el registro de compilación."
+          exit 1
